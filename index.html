@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Big Screen Studio Pro</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas for Fullscreen Screenshot & Stage Image Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Google Fonts: Galada, Hind Siliguri, Tiro Bangla, Noto Serif Bengali, Atma, Mina, Inter, JetBrains Mono, Playfair Display, Cinzel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atma:wght@500;600;700&family=Cinzel:wght@600;800&family=Galada&family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Mina:wght@400;700&family=Noto+Serif+Bengali:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(125deg, #070b19 0%, #25135e 28%, #0ea5e9 56%, #10b981 82%, #6366f1 100%);
+      --text-gradient: linear-gradient(90deg, #ffffff 0%, #7dd3fc 25%, #f472b6 52%, #fde047 78%, #34d399 100%);
+      --anim-speed: 7s;
+      --bg-brightness: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Hind Siliguri', 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #070b14;
+      color: #f8fafc;
+    }
+
+    /* Glossy Multi-Stop Animated Gradient Background */
+    #stage-bg {
+      background-image: var(--bg-gradient);
+      background-size: 360% 360%;
+      background-position: 0% 50%;
+      filter: brightness(var(--bg-brightness)) contrast(1.08) saturate(1.22);
+      transition: background-image 0.55s ease, filter 0.2s ease;
+    }
+
+    /* Glossy Sheen Highlight Overlay so gradients look genuinely luminous & metallic */
+    #stage-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 75% 42% at 50% 0%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 45%, transparent 72%),
+        linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.14) 48%, rgba(255, 255, 255, 0.03) 56%, transparent 78%);
+      mix-blend-mode: screen;
+    }
+
+    #stage-media-layer {
+      filter: brightness(var(--bg-brightness));
+      transition: filter 0.2s ease;
+    }
+
+    .bg-animated #stage-bg {
+      animation: auroraShift calc(var(--anim-speed) * 2) ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraShift {
+      0% { background-position: 0% 25%; }
+      50% { background-position: 100% 75%; }
+      100% { background-position: 20% 100%; }
+    }
+
+    /* Big Screen Text Animations */
+    .anim-cinematic #big-screen-editor {
+      animation: cinematicBreath var(--anim-speed) ease-in-out infinite;
+    }
+    @keyframes cinematicBreath {
+      0%, 100% { transform: scale(1) translateY(0px); opacity: 0.96; }
+      50% { transform: scale(1.02) translateY(-5px); opacity: 1; }
+    }
+
+    .anim-floating #big-screen-editor {
+      animation: gentleFloat var(--anim-speed) ease-in-out infinite;
+    }
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .anim-pulse #big-screen-editor {
+      animation: softPulse var(--anim-speed) ease-in-out infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .anim-aurora-wave #big-screen-editor {
+      animation: auroraWave var(--anim-speed) ease-in-out infinite;
+    }
+    @keyframes auroraWave {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      33% { transform: translateY(-6px) rotate(-0.4deg); }
+      66% { transform: translateY(3px) rotate(0.4deg); }
+    }
+
+    /* Scrollable Text Container so long text never pushes down the editing dock */
+    #text-stage-box {
+      max-height: 46vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      transition: background-color 0.25s ease, backdrop-filter 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, padding 0.25s ease;
+    }
+
+    body.fullscreen-stage #text-stage-box {
+      max-height: 82vh;
+    }
+
+    #text-stage-box.blur-box-enabled {
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      border-radius: 1.5rem;
+      padding: 1.5rem 2rem;
+    }
+
+    #text-stage-box.blur-box-disabled {
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 1px solid transparent;
+      box-shadow: none;
+      padding: 0.75rem 1rem;
+    }
+
+    /* Direct Editable Big Screen Typography */
+    #big-screen-editor {
+      outline: none;
+      caret-color: #38bdf8;
+      word-break: break-word;
+      white-space: pre-wrap;
+      font-family: 'JetBrains Mono', 'Hind Siliguri', monospace;
+      line-height: 1.45;
+      paint-order: stroke fill;
+    }
+
+    #big-screen-editor:empty::before {
+      content: attr(data-placeholder);
+      opacity: 0.45;
+      pointer-events: none;
+      font-style: italic;
+    }
+
+    #big-screen-editor:focus {
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      border-radius: 0.75rem;
+    }
+
+    /* Fix: Glossy animated gradient text without solid-color override */
+    .gradient-text-active {
+      background-image: var(--text-gradient) !important;
+      background-size: 240% auto !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
+      animation: glossyTextShift 6s linear infinite;
+    }
+
+    @keyframes glossyTextShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Compact Dock Styling */
+    .studio-dock {
+      background: rgba(11, 17, 30, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .studio-dock.dock-collapsed {
+      transform: translateY(calc(100% - 14px));
+    }
+
+    .control-card {
+      background: rgba(19, 28, 46, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 0.85rem;
+    }
+
+    /* Fullscreen Mode */
+    body.fullscreen-stage header,
+    body.fullscreen-stage #bottom-dock-wrapper {
+      display: none !important;
+    }
+    body.fullscreen-stage #fullscreen-floating-controls {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Hide UI elements during screenshot export */
+    body.capturing-stage header,
+    body.capturing-stage #fullscreen-floating-controls,
+    body.capturing-stage #floating-audio-bar,
+    body.capturing-stage #toast-container {
+      opacity: 0 !important;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.65); }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col justify-between bg-animated anim-cinematic select-none">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Floating Fullscreen Controls -->
+  <div id="fullscreen-floating-controls" class="fixed top-4 right-4 z-40 opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+    <button onclick="captureFullScreenScreenshot()" class="bg-slate-900/85 border border-white/20 px-3 py-1.5 rounded-full text-xs font-semibold text-sky-300 flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer">
+      <span>📸 স্ক্রিনশট</span>
+    </button>
+    <button onclick="toggleFullscreenStage()" class="bg-slate-900/85 border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer">
+      <span>✕ ফুল স্ক্রিন বন্ধ করুন (Esc)</span>
+    </button>
+  </div>
+
+  <!-- Floating Background Music Mini-Player -->
+  <div id="floating-audio-bar" class="hidden fixed top-14 left-4 z-30 bg-slate-900/90 backdrop-blur-md border border-white/15 rounded-full px-3 py-1.5 flex items-center gap-2 shadow-xl text-xs">
+    <button id="audio-play-pause-btn" onclick="toggleAudioPlayback()" class="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-bold flex items-center justify-center cursor-pointer">⏸</button>
+    <span id="audio-track-title" class="max-w-[140px] truncate text-slate-200 font-medium">Audio Track</span>
+    <input type="range" min="0" max="1" step="0.05" value="0.7" oninput="setAudioVolume(this.value)" class="w-14 accent-emerald-400 h-1 cursor-pointer" title="ভলিউম" />
+    <button onclick="stopAndClearAudio()" class="text-rose-400 hover:text-rose-300 px-1 cursor-pointer" title="মিউজিক বন্ধ করুন">✕</button>
+    <audio id="stage-bg-audio" loop crossorigin="anonymous"></audio>
+  </div>
+
+  <!-- BIG SCREEN STAGE -->
+  <main id="stage-wrapper" class="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center overflow-hidden">
+    <!-- Glossy Animated Gradient Layer -->
+    <div id="stage-bg" class="absolute inset-0 z-0"></div>
+
+    <!-- Image / Video Background Layer -->
+    <div id="stage-media-layer" class="absolute inset-0 z-0 pointer-events-none overflow-hidden hidden">
+      <img id="stage-bg-image" src="" alt="Stage Background" class="w-full h-full object-cover transition-all duration-500" />
+      <video id="stage-bg-video" src="" autoplay loop muted playsinline class="w-full h-full object-cover hidden transition-all duration-500"></video>
+      <div id="stage-media-overlay" class="absolute inset-0 bg-slate-950/30"></div>
+    </div>
+
+    <!-- Ambient Particle Canvas -->
+    <canvas id="particle-canvas" class="absolute inset-0 z-0 pointer-events-none"></canvas>
+
+    <!-- Top Compact Studio Bar -->
+    <header class="relative z-20 w-full max-w-7xl mx-auto px-4 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2 shrink-0 transition-all duration-300">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-sky-300 font-bold text-sm">
+          📺
+        </div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm font-bold text-white tracking-tight">Big Screen Studio Pro</h1>
+          <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            সরাসরি স্ক্রিনে টাইপ করুন
+          </span>
+        </div>
+      </div>
+
+      <!-- Top Right Quick Actions -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="blur-box-toggle-btn" onclick="toggleBlurBox()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer transition-all" title="টেক্সটের পেছনে ব্লারি বক্স রাখবেন নাকি ফাঁকা ব্যাকগ্রাউন্ডে লিখবেন তা পরিবর্তন করুন">
+          <span id="blur-box-icon">🔲</span>
+          <span id="blur-box-label">ব্লারি স্কয়ার: বন্ধ</span>
+        </button>
+
+        <button onclick="saveCurrentNote()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 shadow-md cursor-pointer transition-all">
+          <span>💾 Save</span>
+        </button>
+
+        <button onclick="saveStageAsImage()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1 shadow-md cursor-pointer transition-all" title="কাস্টমাইজড ব্যাকগ্রাউন্ড ও টেক্সটসহ ইমেজ ফাইল হিসেবে সেভ করুন">
+          <span>🖼️ ইমেজ সেভ</span>
+        </button>
+
+        <button onclick="captureFullScreenScreenshot()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 font-medium text-xs flex items-center gap-1 cursor-pointer transition-all" title="ফুল স্ক্রিন টেক্সটের স্ক্রিনশট নিন">
+          <span>📸 স্ক্রিনশট</span>
+        </button>
+
+        <button onclick="toggleSavedDrawer()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-xs flex items-center gap-1 cursor-pointer transition-all">
+          <span>📂 Saved (<span id="saved-count">0</span>)</span>
+        </button>
+
+        <button onclick="openMediaBrowser()" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/85 hover:bg-indigo-500 border border-indigo-300/30 text-white font-medium text-xs flex items-center gap-1 cursor-pointer transition-all">
+          <span>🌐 ওয়েব মিডিয়া</span>
+        </button>
+
+        <button onclick="toggleFullscreenStage()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-medium cursor-pointer transition-all" title="ফুল স্ক্রিন">
+          ⛶ ফুল স্ক্রিন
+        </button>
+      </div>
+    </header>
+
+    <!-- DIRECTLY EDITABLE BIG SCREEN AREA -->
+    <div id="stage-click-zone" onclick="focusBigScreen(event)" class="relative z-10 flex-1 min-h-0 w-full max-w-5xl mx-auto px-6 py-3 flex flex-col items-center justify-center cursor-text select-text">
+      <div id="text-stage-box" class="blur-box-disabled w-full max-w-4xl">
+        <div
+          id="big-screen-editor"
+          contenteditable="true"
+          spellcheck="false"
+          data-placeholder="এখানে কার্সর রেখে ক্লিক করুন এবং সরাসরি বড় স্ক্রিনে টাইপ করুন..."
+          class="w-full text-left font-bold text-white px-2 py-1"
+          style="font-size: 29px;"
+        >Big Screen Studio Pro-তে স্বাগতম!
+এখানে ক্লিক করে সরাসরি বড় স্ক্রিনে টাইপ করুন অথবা নিচের বক্সে লিখুন।</div>
+      </div>
+
+      <div id="inline-media-container" class="hidden mt-3 relative group max-w-sm w-full rounded-xl overflow-hidden shadow-2xl border border-white/20 shrink-0">
+        <img id="inline-media-img" src="" alt="Inserted Media" class="w-full h-auto max-h-40 object-cover" />
+        <button onclick="removeInlineMedia(event)" class="absolute top-2 right-2 bg-slate-900/85 hover:bg-rose-600 text-white px-2 py-0.5 rounded-full text-xs opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">✕</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- STREAMLINED & COMPACT BOTTOM CONTROL DOCK -->
+  <div id="bottom-dock-wrapper" class="relative z-30 w-full shrink-0 transition-all duration-300">
+    <section id="studio-dock" class="studio-dock w-full px-3 sm:px-5 pt-2.5 pb-3.5">
+      <div class="max-w-7xl mx-auto space-y-2">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
+
+          <!-- Top-Left: Synced Text Box + Shadow/Stroke + Typography (6 cols) -->
+          <div class="lg:col-span-6 control-card p-2 flex flex-col justify-between gap-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sky-400">টেক্সট লিখুন (Synced Box)</span>
+                <span class="text-[11px] text-slate-400">• ২-ওয়ে লাইভ সিঙ্ক</span>
+              </div>
+              <div class="flex items-center gap-2.5 text-[11px]">
+                <span id="char-counter" class="font-mono text-slate-400">102 chars</span>
+                <button onclick="copyStageText()" class="text-emerald-400 hover:text-emerald-300 underline cursor-pointer">Copy</button>
+                <button onclick="downloadAsTxt()" class="text-sky-400 hover:text-sky-300 underline cursor-pointer">.TXT ডাউনলোড</button>
+                <button onclick="clearAllText()" class="text-rose-400 hover:text-rose-300 underline cursor-pointer">Clear</button>
+              </div>
+            </div>
+            <textarea
+              id="control-textarea"
+              rows="2"
+              placeholder="এখানে লিখুন অথবা সরাসরি উপরের বড় স্ক্রিনে ক্লিক করে টাইপ করুন..."
+              class="w-full rounded-lg bg-slate-950/90 border border-white/15 focus:border-sky-400 px-3 py-1.5 text-xs text-white resize-none outline-none leading-relaxed"
+            >Big Screen Studio Pro-তে স্বাগতম!
+এখানে ক্লিক করে সরাসরি বড় স্ক্রিনে টাইপ করুন অথবা নিচের বক্সে লিখুন।</textarea>
+
+            <!-- Text Shadow & Text Stroke Controls directly under the text box -->
+            <div class="pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-1.5 bg-slate-950/70 border border-white/10 rounded-md px-2 py-1">
+                <label class="inline-flex items-center gap-1 font-semibold text-sky-300 cursor-pointer">
+                  <input type="checkbox" id="text-shadow-toggle" checked onchange="updateTextEffects()" class="accent-sky-400 cursor-pointer" />
+                  <span>শ্যাডো:</span>
+                </label>
+                <input id="text-shadow-blur" type="range" min="0" max="50" value="24" oninput="updateTextEffects()" class="w-16 accent-sky-400 h-1 bg-slate-700 rounded-lg cursor-pointer" title="শ্যাডো তীব্রতা" />
+                <input id="text-shadow-color" type="color" value="#000000" oninput="updateTextEffects()" class="w-4 h-4 rounded border-0 bg-transparent cursor-pointer" title="শ্যাডো রঙ" />
+              </div>
+
+              <div class="flex items-center gap-1.5 bg-slate-950/70 border border-white/10 rounded-md px-2 py-1">
+                <span class="font-semibold text-amber-300">স্ট্রোক:</span>
+                <input id="text-stroke-width" type="range" min="0" max="8" step="0.5" value="0" oninput="updateTextEffects()" class="w-16 accent-amber-400 h-1 bg-slate-700 rounded-lg cursor-pointer" title="স্ট্রোক পুরুত্ব" />
+                <span id="stroke-val-label" class="font-mono text-[10px] text-slate-300 w-6">0px</span>
+                <input id="text-stroke-color" type="color" value="#000000" oninput="updateTextEffects()" class="w-4 h-4 rounded border-0 bg-transparent cursor-pointer" title="স্ট্রোক রঙ" />
+              </div>
+            </div>
+
+            <!-- Font & Text Formatting Row -->
+            <div class="pt-1.5 border-t border-white/10 flex flex-col gap-1.5 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-sky-300 leading-tight">ফন্ট, টেক্সট স্টাইল ও অ্যালাইন</span>
+                <div class="flex items-center gap-1">
+                  <span class="text-[10px] text-slate-400">সাইজ (px):</span>
+                  <input id="font-size-number" type="number" min="16" max="140" value="29" oninput="updateFontSize(this.value)" class="w-11 rounded bg-slate-950/90 border border-white/15 text-center text-[11px] font-bold text-white py-0.5 outline-none" />
+                  <input id="font-size-slider" type="range" min="16" max="140" value="29" oninput="updateFontSize(this.value)" class="w-16 accent-sky-400 h-1 bg-slate-700 rounded-lg cursor-pointer" title="ফন্ট সাইজ স্লাইডার" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <select id="font-select" onchange="changeFontFamily(this.value)" class="flex-1 min-w-[150px] rounded-md bg-slate-950/90 border border-white/15 text-[11px] text-white px-2 py-1 outline-none focus:border-sky-400 cursor-pointer">
+                  <option value="'JetBrains Mono', 'Hind Siliguri', monospace">মনোস্পেস (Mono)</option>
+                  <option value="'Galada', cursive">গালদা (Galada - ক্যালিগ্রাফি)</option>
+                  <option value="'Hind Siliguri', sans-serif">হিন্দ শিলিগুড়ি (Hind - আধুনিক)</option>
+                  <option value="'Tiro Bangla', serif">তিরো বাংলা (Tiro - ক্লাসিক)</option>
+                  <option value="'Noto Serif Bengali', serif">নোটো সেরিফ বাংলা (Noto Serif)</option>
+                  <option value="'Atma', cursive">আত্মা (Atma - স্টাইলিশ)</option>
+                  <option value="'Mina', sans-serif">মিনা (Mina - জ্যামিতিক)</option>
+                  <option value="'Inter', sans-serif">মডার্ন স্যান্স (Inter)</option>
+                  <option value="'Playfair Display', serif">এডিটোরিয়াল সেরিফ (Playfair)</option>
+                  <option value="'Cinzel', serif">সিনেমাটিক ডিসপ্লে (Cinzel)</option>
+                </select>
+                <div class="flex items-center gap-1">
+                  <button id="btn-bold" onclick="toggleTextFormat('bold')" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-xs font-bold text-white cursor-pointer" title="Bold">B</button>
+                  <button id="btn-italic" onclick="toggleTextFormat('italic')" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-xs italic text-white cursor-pointer" title="Italic">I</button>
+                  <button id="btn-underline" onclick="toggleTextFormat('underline')" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-xs underline text-white cursor-pointer" title="Underline">U</button>
+                  <button id="btn-align" onclick="cycleTextAlign()" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-xs text-white cursor-pointer" title="Text Alignment">≡</button>
+                  <button id="btn-card-blur" onclick="toggleBlurBox()" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-xs text-slate-300 cursor-pointer" title="ব্লারি বক্স অন/অফ">🔲</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top-Right: Unified Background & Font Theme Card (6 cols) -->
+          <div class="lg:col-span-6 control-card p-2 flex flex-col justify-between gap-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-bold text-slate-200">ব্যাকগ্রাউন্ড ও ফন্ট থিম</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="inline-flex items-center gap-1 text-[11px] text-amber-300 font-medium cursor-pointer">
+                  <input type="checkbox" id="gradient-text-toggle" onchange="toggleGradientText()" class="rounded accent-amber-400 cursor-pointer" />
+                  <span>গ্রেডিয়েন্ট</span>
+                </label>
+                <button onclick="openCustomGradientModal()" class="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-[11px] font-semibold cursor-pointer">
+                  + কাস্টম
+                </button>
+                <div class="flex items-center gap-1 bg-slate-950/85 border border-white/15 rounded-md px-2 py-0.5" title="টেক্সটের গ্লোয়িং মাত্রা এবং রঙ পরিবর্তন করুন">
+                  <span class="text-[11px] text-amber-200 font-semibold">✨ গ্লো:</span>
+                  <input id="text-glow-intensity" type="range" min="0" max="60" value="0" oninput="updateTextEffects()" class="w-14 accent-amber-400 h-1 bg-slate-700 rounded-lg cursor-pointer" />
+                  <input id="text-glow-color" type="color" value="#38bdf8" oninput="updateTextEffects()" class="w-3.5 h-3.5 rounded border-0 bg-transparent cursor-pointer" title="গ্লো রঙ" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 12 Glossy Gradient Swatches + Solid Text, Solid BG, Image/Video Upload & Audio Upload -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 py-0.5">
+              <div id="gradient-swatches" class="flex items-center gap-1 overflow-x-auto py-0.5">
+                <!-- Rendered by JS -->
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1 shrink-0">
+                <label class="flex items-center gap-1 bg-slate-950/80 border border-white/15 hover:border-sky-400/40 rounded-md px-1.5 py-1 cursor-pointer" title="সলিড টেক্সট রঙ">
+                  <input type="color" id="solid-text-color" value="#ffffff" oninput="applySolidTextColor(this.value)" class="w-3.5 h-3.5 rounded border-0 bg-transparent cursor-pointer shrink-0" />
+                  <span class="text-[11px] text-slate-200 font-medium">টেক্সট</span>
+                </label>
+                <label class="flex items-center gap-1 bg-slate-950/80 border border-white/15 hover:border-sky-400/40 rounded-md px-1.5 py-1 cursor-pointer" title="সলিড ব্যাকগ্রাউন্ড রঙ">
+                  <input type="color" id="solid-bg-color" value="#090d16" oninput="applySolidBgColor(this.value)" class="w-3.5 h-3.5 rounded border-0 bg-transparent cursor-pointer shrink-0" />
+                  <span class="text-[11px] text-slate-200 font-medium">সলিড ব্যাকগ্রাউন্ড</span>
+                </label>
+                <label class="px-2 py-1 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-[11px] font-medium cursor-pointer flex items-center gap-1" title="ইমেজ বা ভিডিও আপলোড করুন">
+                  <span>⬆ ইমেজ/ভিডিও</span>
+                  <input type="file" accept="image/*,video/*" onchange="handleLocalMediaUpload(event)" class="hidden" />
+                </label>
+                <label class="px-2 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-[11px] font-medium cursor-pointer flex items-center gap-1" title="ব্যাকগ্রাউন্ড মিউজিক বা অডিও আপলোড করুন">
+                  <span>🎵 অডিও</span>
+                  <input type="file" accept="audio/*" onchange="handleLocalAudioUpload(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Preset Scenes & Background Brightness Slider Row -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="text-[11px] text-slate-400">দৃশ্য:</span>
+                <button onclick="applyPresetScene('study')" class="px-1.5 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[11px] text-slate-200 cursor-pointer">📚 স্টাডি</button>
+                <button onclick="applyPresetScene('aurora')" class="px-1.5 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[11px] text-slate-200 cursor-pointer">🌌 অরোরা</button>
+                <button onclick="applyPresetScene('galaxy')" class="px-1.5 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[11px] text-slate-200 cursor-pointer">✨ গ্যালাক্সি</button>
+                <button onclick="applyPresetScene('nature')" class="px-1.5 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[11px] text-slate-200 cursor-pointer">🌲 প্রকৃতি</button>
+                <button onclick="clearStageMedia()" class="px-1.5 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-[11px] text-rose-300 cursor-pointer">✕ সরান</button>
+              </div>
+
+              <div class="flex items-center gap-1.5 bg-slate-950/75 border border-white/10 rounded-md px-2 py-0.5">
+                <span class="text-[11px] text-amber-200">☀️ ব্রাইটনেস:</span>
+                <input id="bg-brightness-slider" type="range" min="20" max="200" value="100" oninput="updateBgBrightness(this.value)" class="w-16 accent-amber-300 h-1 bg-slate-700 rounded-lg cursor-pointer" title="ব্যাকগ্রাউন্ড ব্রাইটনেস" />
+                <span id="bg-brightness-label" class="font-mono text-[10px] text-slate-300 w-8">100%</span>
+              </div>
+            </div>
+
+            <!-- Background Animation Controls + Text Animation -->
+            <div class="mt-0.5 pt-1.5 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-emerald-300">ব্যাকগ্রাউন্ড অ্যানিমেশন:</span>
+              <select id="bg-particle-select" onchange="changeBgParticleMode(this.value)" class="rounded-md bg-slate-950/90 border border-white/15 text-[11px] text-white px-2 py-1 outline-none focus:border-emerald-400 cursor-pointer">
+                <option value="fireflies">🪲 জোনাকি পোকা (Fireflies)</option>
+                <option value="drizzle">🌧️ ঝিরিঝিরি বৃষ্টি (Drizzles)</option>
+                <option value="glowing-lights">✨ গ্লোয়িং লাইটস (Glowing Lights)</option>
+                <option value="starfield">🌠 তারাভরা আকাশ (Starfield)</option>
+                <option value="none">⏹ বন্ধ (Off)</option>
+              </select>
+
+              <div class="flex items-center gap-1 bg-slate-950/75 border border-white/10 rounded-md px-2 py-0.5" title="ব্যাকগ্রাউন্ড অ্যানিমেশনের ঘনত্ব ও গতি">
+                <span class="text-[10px] text-slate-300">মাত্রা:</span>
+                <input id="bg-anim-density" type="range" min="15" max="150" value="65" oninput="updateBgAnimIntensity(this.value)" class="w-14 accent-emerald-400 h-1 bg-slate-700 rounded-lg cursor-pointer" />
+              </div>
+
+              <select id="animation-select" onchange="changeAnimationMode(this.value)" class="rounded-md bg-slate-950/90 border border-white/15 text-[11px] text-white px-2 py-1 outline-none focus:border-sky-400 cursor-pointer" title="টেক্সট মোশন">
+                <option value="cinematic">🎬 সিনেমাটিক</option>
+                <option value="aurora-wave">🌌 অরোরা ওয়েভ</option>
+                <option value="floating">🌊 ফ্লোটিং</option>
+                <option value="pulse">💫 পালস</option>
+                <option value="none">⏹ স্থির</option>
+              </select>
+              <input id="speed-slider" type="range" min="2" max="20" step="0.5" value="7" oninput="updateAnimationSpeed(this.value)" class="w-16 accent-sky-400 h-1 bg-slate-700 rounded-lg cursor-pointer" title="অ্যানিমেশন স্পিড (সেকেন্ড)" />
+              <span class="text-[10px] text-slate-400"><strong id="speed-label" class="font-mono text-sky-400">7.0s</strong></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <button id="dock-collapse-btn" onclick="toggleDockCollapse()" class="fixed bottom-1.5 left-1/2 -translate-x-1/2 z-40 w-8 h-8 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-white/20 text-white flex items-center justify-center shadow-lg cursor-pointer transition-transform" title="কন্ট্রোল প্যানেল লুকান বা দেখান">
+      <svg id="dock-arrow-icon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- SAVED NOTES DRAWER MODAL -->
+  <div id="saved-drawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleSavedDrawer()" class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-900/95 border-l border-white/15 p-5 flex flex-col justify-between z-10">
+      <div class="flex flex-col h-full">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <div>
+            <h2 class="text-base font-bold text-white">সেভ করা টেক্সটসমূহ (Saved Notes)</h2>
+            <p class="text-xs text-slate-400">যেকোনো সেভ করা লেখায় ক্লিক করলে তা বড় স্ক্রিনে লোড হবে।</p>
+          </div>
+          <button onclick="toggleSavedDrawer()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer">✕</button>
+        </div>
+
+        <div id="saved-notes-list" class="flex-1 overflow-y-auto py-3 space-y-2.5"></div>
+
+        <div class="pt-3 border-t border-white/10 flex items-center gap-2">
+          <button onclick="saveCurrentNote()" class="flex-1 py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
+            + বর্তমান টেক্সট সেভ করুন
+          </button>
+          <button onclick="downloadAsTxt()" class="py-2 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium text-xs cursor-pointer">
+            .TXT ডাউনলোড
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- INTERNET MEDIA BROWSER MODAL -->
+  <div id="media-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="closeMediaBrowser()" class="absolute inset-0 bg-slate-950/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full max-w-4xl max-h-[88vh] bg-slate-900/95 rounded-2xl border border-white/15 flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">ওয়েব মিডিয়া ব্রাউজার (Images & Music)</h2>
+            <p class="text-xs text-slate-400">হাই-রেজোলিউশন ছবি বা ব্যাকগ্রাউন্ড মিউজিক খুঁজে সরাসরি যুক্ত করুন।</p>
+          </div>
+          <div class="flex items-center bg-slate-950 p-1 rounded-lg border border-white/10">
+            <button id="tab-web-images" onclick="switchMediaTab('images')" class="px-3 py-1 rounded-md bg-indigo-500 text-white text-xs font-semibold cursor-pointer transition-all">🖼️ ছবি (Images)</button>
+            <button id="tab-web-music" onclick="switchMediaTab('music')" class="px-3 py-1 rounded-md text-slate-300 hover:text-white text-xs font-semibold cursor-pointer transition-all">🎵 মিউজিক (Music)</button>
+          </div>
+        </div>
+        <button onclick="closeMediaBrowser()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer">✕</button>
+      </div>
+
+      <div id="web-images-section" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-4 bg-slate-950/50 border-b border-white/10 space-y-2.5">
+          <form onsubmit="searchInternetMedia(event)" class="flex gap-2">
+            <input
+              id="media-search-input"
+              type="text"
+              placeholder="Search HD web images (e.g., Aurora, Galaxy, Mountains, Ocean, Study, Night)..."
+              class="flex-1 rounded-lg bg-slate-900 border border-white/15 focus:border-indigo-400 px-3.5 py-2 text-xs text-white outline-none"
+            />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs cursor-pointer">
+              Search Images
+            </button>
+          </form>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="quickSearchMedia('Aurora Borealis')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">Aurora</button>
+              <button onclick="quickSearchMedia('Nebula Galaxy')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">Galaxy</button>
+              <button onclick="quickSearchMedia('Mountain Sunset')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">Mountains</button>
+              <button onclick="quickSearchMedia('Ocean Waves')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">Ocean</button>
+              <button onclick="quickSearchMedia('Night City')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">City Lights</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+              <input id="direct-media-url" type="url" placeholder="অথবা সরাসরি HD ইমেজ/mp4 লিংক দিন..." class="flex-1 sm:w-52 rounded-lg bg-slate-900 border border-white/15 px-2.5 py-1 text-xs text-white outline-none" />
+              <button onclick="applyDirectUrlMedia('bg')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-[11px] font-medium cursor-pointer">Set BG</button>
+              <button onclick="applyDirectUrlMedia('inline')" class="px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-[11px] font-medium cursor-pointer">Inline</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="media-results-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <div id="web-music-section" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="p-4 bg-slate-950/50 border-b border-white/10 space-y-2.5">
+          <form onsubmit="searchInternetMusic(event)" class="flex gap-2">
+            <input
+              id="music-search-input"
+              type="text"
+              placeholder="Search web music & ambient sounds (e.g., Piano, Rain, Ambient, Guitar, Flute, Nature)..."
+              class="flex-1 rounded-lg bg-slate-900 border border-white/15 focus:border-emerald-400 px-3.5 py-2 text-xs text-white outline-none"
+            />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
+              Search Music
+            </button>
+          </form>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="quickSearchMusic('Piano music')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">🎹 Piano</button>
+              <button onclick="quickSearchMusic('Rain sound')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">🌧️ Rain</button>
+              <button onclick="quickSearchMusic('Ambient space')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">🌌 Ambient</button>
+              <button onclick="quickSearchMusic('Acoustic guitar')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">🎸 Guitar</button>
+              <button onclick="quickSearchMusic('Birds forest')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">🌲 Forest</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+              <input id="direct-audio-url" type="url" placeholder="সরাসরি MP3/OGG অডিও লিংক দিন..." class="flex-1 sm:w-52 rounded-lg bg-slate-900 border border-white/15 px-2.5 py-1 text-xs text-white outline-none" />
+              <button onclick="applyDirectAudioUrl()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-[11px] font-medium cursor-pointer">Play BG</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="music-results-list" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL IMAGE PREVIEW LIGHTBOX MODAL -->
+  <div id="full-preview-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+    <div class="relative max-w-5xl w-full max-h-[90vh] flex flex-col bg-slate-900 border border-white/20 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-2">
+        <span id="full-preview-title" class="text-xs font-bold text-white truncate">Full HD Preview</span>
+        <div class="flex items-center gap-2">
+          <button id="full-preview-set-bg" class="px-3 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold cursor-pointer">✓ ফুল HD ব্যাকগ্রাউন্ড দিন</button>
+          <button id="full-preview-set-inline" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs cursor-pointer">ইনলাইন কার্ড</button>
+          <button onclick="closeFullPreview()" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 text-xs cursor-pointer">✕ বন্ধ করুন</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto flex items-center justify-center bg-black/60 p-2 min-h-[300px]">
+        <img id="full-preview-img" src="" alt="Full Resolution Preview" class="max-w-full max-h-[76vh] object-contain rounded-lg shadow-lg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM 3-COLOR GRADIENT MODAL -->
+  <div id="custom-gradient-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="closeCustomGradientModal()" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-sm bg-slate-900 border border-white/15 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">চকচকে কাস্টম গ্রেডিয়েন্ট তৈরি করুন</h3>
+        <button onclick="closeCustomGradientModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">রঙ ১</label>
+          <input type="color" id="grad-c1" value="#06b6d4" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">রঙ ২</label>
+          <input type="color" id="grad-c2" value="#8b5cf6" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">রঙ ৩</label>
+          <input type="color" id="grad-c3" value="#ec4899" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-300 mb-1">অ্যাঙ্গেল: <span id="grad-angle-val">125</span>°</label>
+        <input type="range" id="grad-angle" min="0" max="360" value="125" oninput="document.getElementById('grad-angle-val').textContent=this.value" class="w-full accent-sky-400 cursor-pointer" />
+      </div>
+      <button onclick="applyCustomGradient()" class="w-full py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs cursor-pointer">
+        গ্রেডিয়েন্ট প্রয়োগ করুন
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 12 GLOSSY MULTI-STOP GRADIENTS (Luminous, vibrant & multi-layered)
+     */
+    const GRADIENTS = [
+      { name: "Glossy Aurora", bg: "linear-gradient(125deg, #070b19 0%, #25135e 28%, #0ea5e9 56%, #10b981 82%, #6366f1 100%)", textGrad: "linear-gradient(90deg, #ffffff 0%, #7dd3fc 25%, #f472b6 52%, #fde047 78%, #34d399 100%)" },
+      { name: "Solar Prism", bg: "linear-gradient(125deg, #2b061e 0%, #9d174d 28%, #f97316 58%, #facc15 84%, #fef08a 100%)", textGrad: "linear-gradient(90deg, #fef9c3 0%, #fdba74 35%, #f472b6 70%, #ffffff 100%)" },
+      { name: "Cyber Gloss", bg: "linear-gradient(125deg, #090326 0%, #4f46e5 30%, #d946ef 62%, #22d3ee 90%, #a5f3fc 100%)", textGrad: "linear-gradient(90deg, #67e8f9 0%, #e879f9 48%, #fde047 100%)" },
+      { name: "Liquid Sapphire", bg: "linear-gradient(125deg, #020617 0%, #0369a1 32%, #38bdf8 62%, #2dd4bf 85%, #e0f2fe 100%)", textGrad: "linear-gradient(90deg, #ffffff 0%, #bae6fd 45%, #5eead4 100%)" },
+      { name: "Velvet Orchid", bg: "linear-gradient(125deg, #1a0338 0%, #7e22ce 32%, #ec4899 64%, #fb7185 86%, #fde68a 100%)", textGrad: "linear-gradient(90deg, #fdf4ff 0%, #f9a8d4 50%, #fde047 100%)" },
+      { name: "Emerald Shine", bg: "linear-gradient(125deg, #021c18 0%, #059669 32%, #34d399 62%, #a3e635 85%, #ecfccb 100%)", textGrad: "linear-gradient(90deg, #ecfdf5 0%, #6ee7b7 50%, #fde047 100%)" },
+      { name: "Crimson Chrome", bg: "linear-gradient(125deg, #1c0307 0%, #be123c 34%, #ef4444 60%, #fb923c 84%, #fef08a 100%)", textGrad: "linear-gradient(90deg, #ffffff 0%, #fda4af 45%, #fde047 100%)" },
+      { name: "Platinum Steel", bg: "linear-gradient(125deg, #0f172a 0%, #475569 32%, #cbd5e1 56%, #64748b 80%, #f8fafc 100%)", textGrad: "linear-gradient(90deg, #ffffff 0%, #93c5fd 50%, #f1f5f9 100%)" },
+      { name: "Neon Berry", bg: "linear-gradient(125deg, #240046 0%, #c026d3 34%, #f43f5e 64%, #38bdf8 90%, #e0f2fe 100%)", textGrad: "linear-gradient(90deg, #f5d0fe 0%, #fb7185 50%, #67e8f9 100%)" },
+      { name: "Gold Foil", bg: "linear-gradient(125deg, #1c1104 0%, #92400e 32%, #f59e0b 58%, #fef08a 82%, #d97706 100%)", textGrad: "linear-gradient(90deg, #fffbeb 0%, #fde68a 45%, #f59e0b 100%)" },
+      { name: "Teal Mirage", bg: "linear-gradient(125deg, #041f24 0%, #0d9488 34%, #2563eb 64%, #818cf8 86%, #cffafe 100%)", textGrad: "linear-gradient(90deg, #ccfbf1 0%, #7dd3fc 52%, #c4b5fd 100%)" },
+      { name: "Obsidian Glass", bg: "linear-gradient(125deg, #030712 0%, #1e293b 35%, #475569 58%, #0f172a 82%, #94a3b8 100%)", textGrad: "linear-gradient(90deg, #ffffff 0%, #cbd5e1 55%, #67e8f9 100%)" }
+    ];
+
+    const PRESET_SCENES = {
+      study: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=2400&q=90",
+      aurora: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=2400&q=90",
+      galaxy: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=2400&q=90",
+      nature: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=2400&q=90"
+    };
+
+    const CURATED_MEDIA = [
+      { title: "Study Desk Focus (Ultra HD)", url: PRESET_SCENES.study, thumb: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=600&q=80", source: "Unsplash 4K" },
+      { title: "Northern Lights Aurora (Ultra HD)", url: PRESET_SCENES.aurora, thumb: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=600&q=80", source: "Unsplash 4K" },
+      { title: "Deep Space Galaxy (Ultra HD)", url: PRESET_SCENES.galaxy, thumb: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80", source: "Unsplash 4K" },
+      { title: "Misty Evergreen Forest (Ultra HD)", url: PRESET_SCENES.nature, thumb: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=600&q=80", source: "Unsplash 4K" },
+      { title: "Golden Mountain Sunset (Ultra HD)", url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=90", thumb: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80", source: "Unsplash 4K" },
+      { title: "Ocean Waves Horizon (Ultra HD)", url: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2400&q=90", thumb: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=600&q=80", source: "Unsplash 4K" }
+    ];
+
+    const CURATED_MUSIC = [
+      { title: "Moonlight Sonata (Classical Piano)", url: "https://upload.wikimedia.org/wikipedia/commons/e/eb/Beethoven_Moonlight_1st_movement.ogg", source: "Wikimedia Commons" },
+      { title: "Gymnopédie No. 1 (Calm Ambient Piano)", url: "https://upload.wikimedia.org/wikipedia/commons/3/35/Erik_Satie_-_Gymnopedie_No_1.ogg", source: "Wikimedia Commons" },
+      { title: "Gentle Rain & Thunder Ambience", url: "https://upload.wikimedia.org/wikipedia/commons/5/59/Rain_and_thunder.ogg", source: "Wikimedia Commons" },
+      { title: "Morning Forest Birds", url: "https://upload.wikimedia.org/wikipedia/commons/4/45/Dawn_chorus_in_England.ogg", source: "Wikimedia Commons" },
+      { title: "Ocean Surf Waves", url: "https://upload.wikimedia.org/wikipedia/commons/b/b7/Ocean_waves.ogg", source: "Wikimedia Commons" }
+    ];
+
+    const STORAGE_KEY_CURRENT = "bigscreen_pro_current_v4";
+    const STORAGE_KEY_NOTES = "bigscreen_pro_notes_v4";
+
+    let activeGradientIndex = 0;
+    let isGradientText = false;
+    let isBlurBoxEnabled = false;
+    let currentMediaResults = [...CURATED_MEDIA];
+    let currentMusicResults = [...CURATED_MUSIC];
+    let savedNotes = [];
+    let alignStates = ["left", "center", "right"];
+    let alignIndex = 0;
+    let currentAnimMode = "cinematic";
+
+    let bgParticleMode = "fireflies";
+    let bgAnimIntensity = 65;
+    let rebuildParticlesFn = null;
+
+    const bigScreenEditor = document.getElementById("big-screen-editor");
+    const controlTextarea = document.getElementById("control-textarea");
+    const textStageBox = document.getElementById("text-stage-box");
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderGradientSwatches();
+      loadSavedState();
+      updateTextEffects();
+      renderMediaCards(currentMediaResults);
+      renderMusicList(currentMusicResults);
+      initParticleSystem();
+      updateCharCount();
+    });
+
+    bigScreenEditor.addEventListener("input", () => {
+      controlTextarea.value = bigScreenEditor.innerText;
+      updateCharCount();
+      autoDraftSave();
+    });
+
+    controlTextarea.addEventListener("input", () => {
+      bigScreenEditor.innerText = controlTextarea.value;
+      updateCharCount();
+      autoDraftSave();
+    });
+
+    function focusBigScreen(e) {
+      if (e.target === bigScreenEditor || bigScreenEditor.contains(e.target)) return;
+      bigScreenEditor.focus();
+      const range = document.createRange();
+      const sel = window.getSelection();
+      range.selectNodeContents(bigScreenEditor);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    function updateCharCount() {
+      document.getElementById("char-counter").textContent = `${controlTextarea.value.length} chars`;
+    }
+
+    function copyStageText() {
+      controlTextarea.select();
+      document.execCommand("copy");
+      showToast("টেক্সট কপি করা হয়েছে!", "success");
+    }
+
+    function clearAllText() {
+      bigScreenEditor.innerText = "";
+      controlTextarea.value = "";
+      updateCharCount();
+      bigScreenEditor.focus();
+      showToast("স্ক্রিন পরিষ্কার করা হয়েছে।");
+    }
+
+    function updateTextEffects() {
+      const shadowOn = document.getElementById("text-shadow-toggle").checked;
+      const shadowBlur = Number(document.getElementById("text-shadow-blur").value);
+      const shadowColor = document.getElementById("text-shadow-color").value;
+
+      const strokeWidth = Number(document.getElementById("text-stroke-width").value);
+      const strokeColor = document.getElementById("text-stroke-color").value;
+      document.getElementById("stroke-val-label").textContent = `${strokeWidth}px`;
+
+      const glowIntensity = Number(document.getElementById("text-glow-intensity").value);
+      const glowColor = document.getElementById("text-glow-color").value;
+
+      if (strokeWidth > 0) {
+        bigScreenEditor.style.webkitTextStroke = `${strokeWidth}px ${strokeColor}`;
+      } else {
+        bigScreenEditor.style.webkitTextStroke = "0px transparent";
+      }
+
+      const shadowLayers = [];
+      if (shadowOn && shadowBlur > 0) {
+        shadowLayers.push(`0 ${Math.max(2, Math.round(shadowBlur * 0.25))}px ${shadowBlur}px ${shadowColor}`);
+      }
+      if (glowIntensity > 0) {
+        const r1 = Math.max(4, Math.round(glowIntensity * 0.25));
+        const r2 = Math.max(10, Math.round(glowIntensity * 0.65));
+        const r3 = Math.max(18, glowIntensity * 1.2);
+        shadowLayers.push(`0 0 ${r1}px #ffffff`);
+        shadowLayers.push(`0 0 ${r2}px ${glowColor}`);
+        shadowLayers.push(`0 0 ${r3}px ${glowColor}`);
+      }
+
+      bigScreenEditor.style.textShadow = shadowLayers.length > 0 ? shadowLayers.join(", ") : "none";
+      autoDraftSave();
+    }
+
+    function updateBgBrightness(val) {
+      const pct = Math.max(20, Math.min(200, Number(val) || 100));
+      document.documentElement.style.setProperty("--bg-brightness", (pct / 100).toFixed(2));
+      document.getElementById("bg-brightness-label").textContent = `${pct}%`;
+    }
+
+    function toggleBlurBox(forceState) {
+      isBlurBoxEnabled = typeof forceState === "boolean" ? forceState : !isBlurBoxEnabled;
+      const topBtnLabel = document.getElementById("blur-box-label");
+      const topBtnIcon = document.getElementById("blur-box-icon");
+      const cardBtn = document.getElementById("btn-card-blur");
+
+      if (isBlurBoxEnabled) {
+        textStageBox.classList.remove("blur-box-disabled");
+        textStageBox.classList.add("blur-box-enabled");
+        topBtnLabel.textContent = "ব্লারি স্কয়ার: চালু";
+        topBtnIcon.textContent = "🪟";
+        cardBtn.classList.add("bg-sky-500/30", "border", "border-sky-400/40", "text-sky-200");
+        showToast("টেক্সট এখন ব্লারি স্কয়ার বক্সের ভেতরে দেখাবে।");
+      } else {
+        textStageBox.classList.remove("blur-box-enabled");
+        textStageBox.classList.add("blur-box-disabled");
+        topBtnLabel.textContent = "ব্লারি স্কয়ার: বন্ধ";
+        topBtnIcon.textContent = "🔲";
+        cardBtn.classList.remove("bg-sky-500/30", "border", "border-sky-400/40", "text-sky-200");
+        showToast("ব্লারি বক্স সরানো হয়েছে — এখন ফাঁকা ব্যাকগ্রাউন্ডে লিখছেন।");
+      }
+      autoDraftSave();
+    }
+
+    async function toggleFullscreenStage() {
+      const isCurrentlyFs = document.body.classList.contains("fullscreen-stage");
+      if (!isCurrentlyFs) {
+        document.body.classList.add("fullscreen-stage");
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch (err) {}
+      } else {
+        document.body.classList.remove("fullscreen-stage");
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (err) {}
+      }
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) {
+        document.body.classList.remove("fullscreen-stage");
+      } else {
+        document.body.classList.add("fullscreen-stage");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("fullscreen-stage")) {
+        toggleFullscreenStage();
+      }
+    });
+
+    async function captureStageCanvas() {
+      const stageEl = document.getElementById("stage-wrapper");
+      document.body.classList.add("capturing-stage");
+      await new Promise(r => setTimeout(r, 80));
+      try {
+        const canvas = await html2canvas(stageEl, {
+          useCORS: true,
+          allowTaint: true,
+          scale: 2,
+          backgroundColor: "#070b14"
+        });
+        return canvas;
+      } finally {
+        document.body.classList.remove("capturing-stage");
+      }
+    }
+
+    async function captureFullScreenScreenshot() {
+      if (typeof html2canvas === "undefined") {
+        showToast("স্ক্রিনশট লাইব্রেরি লোড হচ্ছে, একটু পর চেষ্টা করুন।", "warning");
+        return;
+      }
+      showToast("📸 ফুল স্ক্রিনশট ক্যাপচার করা হচ্ছে...");
+      try {
+        const canvas = await captureStageCanvas();
+        const link = document.createElement("a");
+        link.download = `fullscreen-capture-${Date.now()}.png`;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("স্ক্রিনশট ডাউনলোড হয়েছে!", "success");
+      } catch (err) {
+        showToast("স্ক্রিনশট নিতে সমস্যা হয়েছে।", "warning");
+      }
+    }
+
+    async function saveStageAsImage() {
+      if (typeof html2canvas === "undefined") {
+        showToast("ইমেজ এক্সপোর্ট লোড হচ্ছে, একটু পর চেষ্টা করুন।", "warning");
+        return;
+      }
+      showToast("🖼️ কাস্টম থিম ও টেক্সট ইমেজ হিসেবে তৈরি হচ্ছে...");
+      try {
+        const canvas = await captureStageCanvas();
+        const link = document.createElement("a");
+        link.download = `big-screen-design-${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = canvas.toDataURL("image/png", 1.0);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("ইমেজ ফাইল আপনার ডিস্কে সেভ হয়েছে!", "success");
+      } catch (err) {
+        showToast("ইমেজ সেভ করতে সমস্যা হয়েছে।", "warning");
+      }
+    }
+
+    function autoDraftSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify({
+          text: controlTextarea.value,
+          gradientIndex: activeGradientIndex,
+          isGradientText,
+          isBlurBoxEnabled
+        }));
+      } catch (e) {}
+    }
+
+    function loadSavedState() {
+      try {
+        const rawNotes = localStorage.getItem(STORAGE_KEY_NOTES);
+        savedNotes = rawNotes ? JSON.parse(rawNotes) : [];
+        updateSavedCount();
+
+        const rawCurrent = localStorage.getItem(STORAGE_KEY_CURRENT);
+        if (rawCurrent) {
+          const parsed = JSON.parse(rawCurrent);
+          if (typeof parsed.text === "string" && parsed.text.length > 0) {
+            bigScreenEditor.innerText = parsed.text;
+            controlTextarea.value = parsed.text;
+          }
+          if (typeof parsed.gradientIndex === "number" && GRADIENTS[parsed.gradientIndex]) {
+            selectGradient(parsed.gradientIndex, false);
+          }
+          if (parsed.isGradientText) {
+            document.getElementById("gradient-text-toggle").checked = true;
+            toggleGradientText();
+          }
+          if (typeof parsed.isBlurBoxEnabled === "boolean" && parsed.isBlurBoxEnabled) {
+            isBlurBoxEnabled = true;
+            textStageBox.classList.remove("blur-box-disabled");
+            textStageBox.classList.add("blur-box-enabled");
+            document.getElementById("blur-box-label").textContent = "ব্লারি স্কয়ার: চালু";
+            document.getElementById("blur-box-icon").textContent = "🪟";
+            document.getElementById("btn-card-blur").classList.add("bg-sky-500/30", "border", "border-sky-400/40", "text-sky-200");
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveCurrentNote() {
+      const text = controlTextarea.value.trim();
+      if (!text) {
+        showToast("সেভ করার আগে কিছু লিখুন!", "warning");
+        return;
+      }
+      savedNotes.unshift({
+        id: Date.now(),
+        text,
+        gradientIndex: activeGradientIndex,
+        timestamp: new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      });
+      localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(savedNotes));
+      autoDraftSave();
+      updateSavedCount();
+      renderSavedNotesList();
+      showToast("টেক্সট সফলভাবে Save করা হয়েছে!", "success");
+    }
+
+    function loadNoteById(id) {
+      const note = savedNotes.find(n => n.id === id);
+      if (!note) return;
+      bigScreenEditor.innerText = note.text;
+      controlTextarea.value = note.text;
+      if (typeof note.gradientIndex === "number" && GRADIENTS[note.gradientIndex]) {
+        selectGradient(note.gradientIndex, false);
+      }
+      updateCharCount();
+      autoDraftSave();
+      toggleSavedDrawer();
+      showToast("সেভ করা টেক্সট স্ক্রিনে লোড হয়েছে!");
+    }
+
+    function deleteNoteById(id, e) {
+      e.stopPropagation();
+      savedNotes = savedNotes.filter(n => n.id !== id);
+      localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(savedNotes));
+      updateSavedCount();
+      renderSavedNotesList();
+      showToast("মুছে ফেলা হয়েছে।");
+    }
+
+    function updateSavedCount() {
+      document.getElementById("saved-count").textContent = savedNotes.length;
+    }
+
+    function toggleSavedDrawer() {
+      const drawer = document.getElementById("saved-drawer");
+      if (drawer.classList.contains("hidden")) {
+        renderSavedNotesList();
+        drawer.classList.remove("hidden");
+      } else {
+        drawer.classList.add("hidden");
+      }
+    }
+
+    function renderSavedNotesList() {
+      const container = document.getElementById("saved-notes-list");
+      if (savedNotes.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">এখনো কোনো টেক্সট সেভ করা হয়নি। উপরের <strong>Save</strong> বাটনে ক্লিক করুন।</div>`;
+        return;
+      }
+      container.innerHTML = savedNotes.map(n => `
+        <div onclick="loadNoteById(${n.id})" class="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-white/10 hover:border-sky-400/40 cursor-pointer transition-all">
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="font-mono text-sky-400">${n.timestamp}</span>
+            <button onclick="deleteNoteById(${n.id}, event)" class="text-rose-400 hover:text-rose-300 cursor-pointer">Delete</button>
+          </div>
+          <p class="text-xs text-white line-clamp-3 whitespace-pre-wrap">${escapeHtml(n.text)}</p>
+        </div>
+      `).join("");
+    }
+
+    function downloadAsTxt() {
+      const text = controlTextarea.value;
+      if (!text.trim()) {
+        showToast("ডাউনলোড করার মতো কোনো টেক্সট নেই!", "warning");
+        return;
+      }
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `big-screen-text-${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(".TXT ফাইল ডাউনলোড হয়েছে!");
+    }
+
+    function renderGradientSwatches() {
+      const container = document.getElementById("gradient-swatches");
+      container.innerHTML = GRADIENTS.map((g, idx) => `
+        <button
+          onclick="selectGradient(${idx})"
+          title="${g.name}"
+          class="shrink-0 w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${idx === activeGradientIndex ? 'border-white scale-110 shadow-[0_0_10px_rgba(255,255,255,0.65)]' : 'border-white/30 opacity-90 hover:opacity-100'}"
+          style="background-image: ${g.bg}; background-size: 200% 200%;"
+        ></button>
+      `).join("");
+    }
+
+    function selectGradient(idx, notify = true) {
+      clearStageMedia(false);
+      activeGradientIndex = idx;
+      const g = GRADIENTS[idx];
+      document.documentElement.style.setProperty("--bg-gradient", g.bg);
+      document.documentElement.style.setProperty("--text-gradient", g.textGrad);
+      const stageBg = document.getElementById("stage-bg");
+      stageBg.style.backgroundImage = g.bg;
+      renderGradientSwatches();
+      autoDraftSave();
+      if (notify) showToast(`চকচকে গ্রেডিয়েন্ট: ${g.name}`);
+    }
+
+    function toggleGradientText() {
+      isGradientText = document.getElementById("gradient-text-toggle").checked;
+      bigScreenEditor.classList.toggle("gradient-text-active", isGradientText);
+      if (!isGradientText) {
+        bigScreenEditor.style.color = document.getElementById("solid-text-color").value;
+      }
+      autoDraftSave();
+    }
+
+    function applySolidTextColor(hex) {
+      document.getElementById("gradient-text-toggle").checked = false;
+      isGradientText = false;
+      bigScreenEditor.classList.remove("gradient-text-active");
+      bigScreenEditor.style.color = hex;
+      autoDraftSave();
+    }
+
+    function applySolidBgColor(hex) {
+      clearStageMedia(false);
+      const glossySolid = `linear-gradient(135deg, ${hex} 0%, ${hex}dd 55%, #ffffff22 100%)`;
+      document.documentElement.style.setProperty("--bg-gradient", glossySolid);
+      document.getElementById("stage-bg").style.backgroundImage = glossySolid;
+    }
+
+    function openCustomGradientModal() {
+      document.getElementById("custom-gradient-modal").classList.remove("hidden");
+    }
+    function closeCustomGradientModal() {
+      document.getElementById("custom-gradient-modal").classList.add("hidden");
+    }
+    function applyCustomGradient() {
+      clearStageMedia(false);
+      const c1 = document.getElementById("grad-c1").value;
+      const c2 = document.getElementById("grad-c2").value;
+      const c3 = document.getElementById("grad-c3").value;
+      const angle = document.getElementById("grad-angle").value;
+      const bgGrad = `linear-gradient(${angle}deg, ${c1} 0%, ${c2} 45%, ${c3} 80%, #ffffff55 100%)`;
+      const textGrad = `linear-gradient(90deg, #ffffff 0%, ${c1} 35%, ${c2} 70%, ${c3} 100%)`;
+      document.documentElement.style.setProperty("--bg-gradient", bgGrad);
+      document.documentElement.style.setProperty("--text-gradient", textGrad);
+      document.getElementById("stage-bg").style.backgroundImage = bgGrad;
+      closeCustomGradientModal();
+      showToast("চকচকে কাস্টম গ্রেডিয়েন্ট প্রয়োগ করা হয়েছে!", "success");
+    }
+
+    function applyPresetScene(key) {
+      if (PRESET_SCENES[key]) {
+        setStageBackgroundMedia(PRESET_SCENES[key]);
+      }
+    }
+
+    function handleLocalMediaUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const isVideo = file.type.startsWith("video/");
+      setStageBackgroundMedia(url, isVideo);
+    }
+
+    function handleLocalAudioUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      playBackgroundAudio(url, file.name.replace(/\.[^/.]+$/, ""));
+    }
+
+    function playBackgroundAudio(url, title = "Background Music") {
+      const audio = document.getElementById("stage-bg-audio");
+      const bar = document.getElementById("floating-audio-bar");
+      const titleEl = document.getElementById("audio-track-title");
+      const btn = document.getElementById("audio-play-pause-btn");
+
+      audio.src = url;
+      titleEl.textContent = title;
+      bar.classList.remove("hidden");
+
+      audio.play().then(() => {
+        btn.textContent = "⏸";
+        showToast(`🎵 চলছে: ${title}`, "success");
+      }).catch(() => {
+        btn.textContent = "▶";
+        showToast("অডিও লোড হয়েছে — প্লে বাটনে ক্লিক করুন।");
+      });
+    }
+
+    function toggleAudioPlayback() {
+      const audio = document.getElementById("stage-bg-audio");
+      const btn = document.getElementById("audio-play-pause-btn");
+      if (audio.paused) {
+        audio.play();
+        btn.textContent = "⏸";
+      } else {
+        audio.pause();
+        btn.textContent = "▶";
+      }
+    }
+
+    function setAudioVolume(val) {
+      document.getElementById("stage-bg-audio").volume = Number(val);
+    }
+
+    function stopAndClearAudio() {
+      const audio = document.getElementById("stage-bg-audio");
+      audio.pause();
+      audio.src = "";
+      document.getElementById("floating-audio-bar").classList.add("hidden");
+      showToast("ব্যাকগ্রাউন্ড মিউজিক বন্ধ করা হয়েছে।");
+    }
+
+    function updateFontSize(val) {
+      const px = Math.max(16, Math.min(140, Number(val) || 29));
+      bigScreenEditor.style.fontSize = `${px}px`;
+      document.getElementById("font-size-number").value = px;
+      document.getElementById("font-size-slider").value = px;
+    }
+
+    function toggleTextFormat(type) {
+      if (type === "bold") {
+        const isBold = bigScreenEditor.style.fontWeight === "400";
+        bigScreenEditor.style.fontWeight = isBold ? "700" : "400";
+        document.getElementById("btn-bold").classList.toggle("bg-sky-500/30", isBold);
+      } else if (type === "italic") {
+        const active = bigScreenEditor.style.fontStyle === "italic";
+        bigScreenEditor.style.fontStyle = active ? "normal" : "italic";
+        document.getElementById("btn-italic").classList.toggle("bg-sky-500/30", !active);
+      } else if (type === "underline") {
+        const active = bigScreenEditor.style.textDecoration === "underline";
+        bigScreenEditor.style.textDecoration = active ? "none" : "underline";
+        document.getElementById("btn-underline").classList.toggle("bg-sky-500/30", !active);
+      }
+    }
+
+    function cycleTextAlign() {
+      alignIndex = (alignIndex + 1) % alignStates.length;
+      const align = alignStates[alignIndex];
+      bigScreenEditor.style.textAlign = align;
+      showToast(`অ্যালাইনমেন্ট: ${align.toUpperCase()}`);
+    }
+
+    function changeFontFamily(font) {
+      bigScreenEditor.style.fontFamily = font;
+    }
+
+    function changeAnimationMode(mode) {
+      currentAnimMode = mode;
+      document.body.classList.remove("anim-cinematic", "anim-aurora-wave", "anim-floating", "anim-pulse", "bg-animated");
+      if (mode !== "none") {
+        document.body.classList.add("bg-animated", `anim-${mode}`);
+      }
+    }
+
+    function updateAnimationSpeed(sec) {
+      document.documentElement.style.setProperty("--anim-speed", `${sec}s`);
+      document.getElementById("speed-label").textContent = `${Number(sec).toFixed(1)}s`;
+    }
+
+    function toggleDockCollapse() {
+      const dock = document.getElementById("studio-dock");
+      const icon = document.getElementById("dock-arrow-icon");
+      const collapsed = dock.classList.toggle("dock-collapsed");
+      icon.style.transform = collapsed ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    function changeBgParticleMode(mode) {
+      bgParticleMode = mode;
+      if (rebuildParticlesFn) rebuildParticlesFn();
+      const labels = {
+        fireflies: "🪲 জোনাকি পোকা (Fireflies) চালু!",
+        drizzle: "🌧️ ঝিরিঝিরি বৃষ্টি (Drizzles) চালু!",
+        "glowing-lights": "✨ গ্লোয়িং লাইটস চালু!",
+        starfield: "🌠 তারাভরা আকাশ চালু!",
+        none: "ব্যাকগ্রাউন্ড অ্যানিমেশন বন্ধ।"
+      };
+      showToast(labels[mode] || "ব্যাকগ্রাউন্ড অ্যানিমেশন পরিবর্তিত হয়েছে।");
+    }
+
+    function updateBgAnimIntensity(val) {
+      bgAnimIntensity = Number(val) || 65;
+      if (rebuildParticlesFn) rebuildParticlesFn();
+    }
+
+    function initParticleSystem() {
+      const canvas = document.getElementById("particle-canvas");
+      const ctx = canvas.getContext("2d");
+      let width = 0, height = 0;
+      let items = [];
+
+      function resize() {
+        width = canvas.width = canvas.parentElement.clientWidth;
+        height = canvas.height = canvas.parentElement.clientHeight;
+      }
+      window.addEventListener("resize", () => {
+        resize();
+        buildParticles();
+      });
+      resize();
+
+      function buildParticles() {
+        items = [];
+        const factor = bgAnimIntensity / 65;
+
+        if (bgParticleMode === "fireflies") {
+          const count = Math.round(55 * factor);
+          for (let i = 0; i < count; i++) {
+            items.push({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              r: 2 + Math.random() * 2.8,
+              vx: (Math.random() - 0.5) * 1.1,
+              vy: (Math.random() - 0.5) * 0.9,
+              phase: Math.random() * Math.PI * 2,
+              blinkSpeed: 0.03 + Math.random() * 0.05,
+              hue: Math.random() > 0.25 ? "190, 255, 70" : "255, 235, 90"
+            });
+          }
+        } else if (bgParticleMode === "drizzle") {
+          const count = Math.round(130 * factor);
+          for (let i = 0; i < count; i++) {
+            items.push({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              len: 10 + Math.random() * 16,
+              speedY: 6 + Math.random() * 7 * Math.sqrt(factor),
+              speedX: -1.2 - Math.random() * 0.8,
+              alpha: 0.15 + Math.random() * 0.3
+            });
+          }
+        } else if (bgParticleMode === "glowing-lights") {
+          const count = Math.round(65 * factor);
+          const palette = [
+            "56, 189, 248",
+            "168, 85, 247",
+            "52, 211, 153",
+            "251, 191, 36",
+            "244, 114, 182"
+          ];
+          for (let i = 0; i < count; i++) {
+            items.push({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              r: 4 + Math.random() * 14,
+              vx: (Math.random() - 0.5) * 0.7,
+              vy: -0.25 - Math.random() * 0.65,
+              phase: Math.random() * Math.PI * 2,
+              color: palette[i % palette.length]
+            });
+          }
+        } else if (bgParticleMode === "starfield") {
+          const count = Math.round(95 * factor);
+          for (let i = 0; i < count; i++) {
+            items.push({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              r: 0.8 + Math.random() * 1.8,
+              phase: Math.random() * Math.PI * 2,
+              twinkle: 0.02 + Math.random() * 0.04
+            });
+          }
+        }
+      }
+
+      rebuildParticlesFn = buildParticles;
+      buildParticles();
+
+      function loop() {
+        ctx.clearRect(0, 0, width, height);
+
+        if (bgParticleMode === "fireflies") {
+          for (const f of items) {
+            f.phase += f.blinkSpeed;
+            f.vx += (Math.random() - 0.5) * 0.08;
+            f.vy += (Math.random() - 0.5) * 0.08;
+            f.vx = Math.max(-1.4, Math.min(1.4, f.vx));
+            f.vy = Math.max(-1.2, Math.min(1.2, f.vy));
+            f.x += f.vx;
+            f.y += f.vy;
+
+            if (f.x < -10) f.x = width + 10;
+            if (f.x > width + 10) f.x = -10;
+            if (f.y < -10) f.y = height + 10;
+            if (f.y > height + 10) f.y = -10;
+
+            const glowAlpha = 0.25 + 0.75 * ((Math.sin(f.phase) + 1) / 2);
+            const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 4.5);
+            grad.addColorStop(0, `rgba(255, 255, 220, ${glowAlpha})`);
+            grad.addColorStop(0.35, `rgba(${f.hue}, ${glowAlpha * 0.75})`);
+            grad.addColorStop(1, `rgba(${f.hue}, 0)`);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r * 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (bgParticleMode === "drizzle") {
+          ctx.lineWidth = 1.1;
+          ctx.lineCap = "round";
+          for (const d of items) {
+            d.x += d.speedX;
+            d.y += d.speedY;
+            if (d.y > height + 20) {
+              d.y = -20;
+              d.x = Math.random() * (width + 100);
+            }
+            if (d.x < -20) d.x = width + 20;
+
+            ctx.strokeStyle = `rgba(186, 230, 253, ${d.alpha})`;
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x + d.speedX * 1.6, d.y + d.len);
+            ctx.stroke();
+          }
+        } else if (bgParticleMode === "glowing-lights") {
+          ctx.globalCompositeOperation = "lighter";
+          for (const g of items) {
+            g.phase += 0.025;
+            g.x += g.vx + Math.sin(g.phase) * 0.35;
+            g.y += g.vy;
+            if (g.y < -30) { g.y = height + 30; g.x = Math.random() * width; }
+            if (g.x < -30) g.x = width + 30;
+            if (g.x > width + 30) g.x = -30;
+
+            const pulse = 0.55 + 0.45 * Math.sin(g.phase);
+            const grad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 2.2);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${0.65 * pulse})`);
+            grad.addColorStop(0.35, `rgba(${g.color}, ${0.55 * pulse})`);
+            grad.addColorStop(1, `rgba(${g.color}, 0)`);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(g.x, g.y, g.r * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = "source-over";
+        } else if (bgParticleMode === "starfield") {
+          for (const s of items) {
+            s.phase += s.twinkle;
+            const alpha = 0.25 + 0.75 * ((Math.sin(s.phase) + 1) / 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function openMediaBrowser() {
+      document.getElementById("media-modal").classList.remove("hidden");
+    }
+    function closeMediaBrowser() {
+      document.getElementById("media-modal").classList.add("hidden");
+    }
+
+    function switchMediaTab(tab) {
+      const imgTab = document.getElementById("tab-web-images");
+      const musTab = document.getElementById("tab-web-music");
+      const imgSec = document.getElementById("web-images-section");
+      const musSec = document.getElementById("web-music-section");
+
+      if (tab === "music") {
+        musTab.classList.add("bg-emerald-500", "text-slate-950");
+        musTab.classList.remove("text-slate-300");
+        imgTab.classList.remove("bg-indigo-500", "text-white");
+        imgTab.classList.add("text-slate-300");
+        imgSec.classList.add("hidden");
+        musSec.classList.remove("hidden");
+      } else {
+        imgTab.classList.add("bg-indigo-500", "text-white");
+        imgTab.classList.remove("text-slate-300");
+        musTab.classList.remove("bg-emerald-500", "text-slate-950");
+        musTab.classList.add("text-slate-300");
+        musSec.classList.add("hidden");
+        imgSec.classList.remove("hidden");
+      }
+    }
+
+    function quickSearchMedia(query) {
+      document.getElementById("media-search-input").value = query;
+      searchInternetMedia(null, query);
+    }
+
+    async function searchInternetMedia(event, overrideQuery) {
+      if (event) event.preventDefault();
+      const query = (overrideQuery || document.getElementById("media-search-input").value).trim();
+      if (!query) {
+        currentMediaResults = [...CURATED_MEDIA];
+        renderMediaCards(currentMediaResults);
+        return;
+      }
+
+      const grid = document.getElementById("media-results-grid");
+      grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-300">ইন্টারনেটে হাই-রেজোলিউশন "${escapeHtml(query)}" খোঁজা হচ্ছে...</div>`;
+
+      try {
+        const endpoint = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query + " filetype:bitmap")}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|size&iiurlwidth=640&format=json&origin=*`;
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+
+        const fetched = pages
+          .filter(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].url)
+          .map(p => {
+            const info = p.imageinfo[0];
+            return {
+              title: p.title.replace(/^File:/i, "").replace(/\.[^/.]+$/, ""),
+              url: info.url,
+              thumb: info.thumburl || info.url,
+              source: info.width && info.height ? `HD (${info.width}×${info.height})` : "Wikimedia HD"
+            };
+          });
+
+        if (fetched.length > 0) {
+          currentMediaResults = fetched;
+          renderMediaCards(currentMediaResults);
+        } else {
+          currentMediaResults = [...CURATED_MEDIA];
+          renderMediaCards(currentMediaResults);
+          showToast("কিউরেটেড 4K HD গ্যালারি দেখানো হচ্ছে।");
+        }
+      } catch (err) {
+        currentMediaResults = [...CURATED_MEDIA];
+        renderMediaCards(currentMediaResults);
+      }
+    }
+
+    function renderMediaCards(items) {
+      const grid = document.getElementById("media-results-grid");
+      grid.innerHTML = items.map((item, idx) => `
+        <div class="group rounded-xl overflow-hidden bg-slate-950/90 border border-white/10 hover:border-indigo-400 transition-all flex flex-col">
+          <div onclick="openFullPreview(${idx})" class="relative aspect-video w-full overflow-hidden bg-slate-900 cursor-zoom-in" title="ফুল প্রিভিউ দেখতে ক্লিক করুন">
+            <img
+              src="${item.thumb}"
+              alt="${escapeHtml(item.title)}"
+              onerror="this.src='https://placehold.co/600x400/1e1b4b/ffffff?text=Preview'"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            <span class="absolute bottom-1.5 right-1.5 bg-slate-950/80 border border-white/15 text-[10px] text-white px-2 py-0.5 rounded-md opacity-90 group-hover:opacity-100">
+              🔍 ফুল প্রিভিউ
+            </span>
+          </div>
+          <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold text-white line-clamp-1">${escapeHtml(item.title)}</p>
+              <span class="text-[10px] text-emerald-300/90">${escapeHtml(item.source)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <button type="button" onclick="openFullPreview(${idx})" class="py-1 px-1.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 text-[10px] font-medium cursor-pointer">
+                প্রিভিউ
+              </button>
+              <button type="button" onclick="handleMediaCardClick(${idx}, 'bg')" class="py-1 px-1.5 rounded bg-indigo-500 hover:bg-indigo-400 text-white text-[10px] font-semibold cursor-pointer">
+                ব্যাকগ্রাউন্ড
+              </button>
+              <button type="button" onclick="handleMediaCardClick(${idx}, 'inline')" class="py-1 px-1.5 rounded bg-white/10 hover:bg-white/20 text-slate-200 text-[10px] cursor-pointer">
+                ইনলাইন
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openFullPreview(index) {
+      const item = currentMediaResults[index];
+      if (!item) return;
+      document.getElementById("full-preview-title").textContent = `${item.title} — ${item.source}`;
+      const previewImg = document.getElementById("full-preview-img");
+      previewImg.src = item.url;
+      document.getElementById("full-preview-set-bg").onclick = () => {
+        closeFullPreview();
+        setStageBackgroundMedia(item.url);
+      };
+      document.getElementById("full-preview-set-inline").onclick = () => {
+        closeFullPreview();
+        setStageInlineMedia(item.url);
+      };
+      document.getElementById("full-preview-modal").classList.remove("hidden");
+    }
+
+    function closeFullPreview() {
+      document.getElementById("full-preview-modal").classList.add("hidden");
+      document.getElementById("full-preview-img").src = "";
+    }
+
+    function handleMediaCardClick(index, target) {
+      const item = currentMediaResults[index];
+      if (!item) return;
+      if (target === "inline") {
+        setStageInlineMedia(item.url);
+      } else {
+        setStageBackgroundMedia(item.url);
+      }
+    }
+
+    function applyDirectUrlMedia(target) {
+      const input = document.getElementById("direct-media-url");
+      const url = input.value.trim();
+      if (!url) {
+        showToast("আগে একটি ইমেজ বা ভিডিও URL দিন!", "warning");
+        return;
+      }
+      if (target === "inline") setStageInlineMedia(url);
+      else setStageBackgroundMedia(url, /\.(mp4|webm|ogg)(\?.*)?$/i.test(url));
+      input.value = "";
+    }
+
+    function quickSearchMusic(query) {
+      document.getElementById("music-search-input").value = query;
+      searchInternetMusic(null, query);
+    }
+
+    async function searchInternetMusic(event, overrideQuery) {
+      if (event) event.preventDefault();
+      const query = (overrideQuery || document.getElementById("music-search-input").value).trim();
+      if (!query) {
+        currentMusicResults = [...CURATED_MUSIC];
+        renderMusicList(currentMusicResults);
+        return;
+      }
+
+      const list = document.getElementById("music-results-list");
+      list.innerHTML = `<div class="py-10 text-center text-xs text-slate-300">ইন্টারনেটে "${escapeHtml(query)}" মিউজিক খোঁজা হচ্ছে...</div>`;
+
+      try {
+        const endpoint = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query + " filetype:audio")}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&format=json&origin=*`;
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+
+        const fetched = pages
+          .filter(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].url)
+          .map(p => ({
+            title: p.title.replace(/^File:/i, "").replace(/\.[^/.]+$/, ""),
+            url: p.imageinfo[0].url,
+            source: "Wikimedia Commons Audio"
+          }));
+
+        if (fetched.length > 0) {
+          currentMusicResults = fetched;
+          renderMusicList(currentMusicResults);
+        } else {
+          currentMusicResults = [...CURATED_MUSIC];
+          renderMusicList(currentMusicResults);
+          showToast("কিউরেটেড মিউজিক তালিকা দেখানো হচ্ছে।");
+        }
+      } catch (err) {
+        currentMusicResults = [...CURATED_MUSIC];
+        renderMusicList(currentMusicResults);
+      }
+    }
+
+    function renderMusicList(items) {
+      const list = document.getElementById("music-results-list");
+      list.innerHTML = items.map((item, idx) => `
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-white/10 hover:border-emerald-400/50 flex flex-wrap items-center justify-between gap-3 transition-all">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-white truncate">🎵 ${escapeHtml(item.title)}</p>
+            <span class="text-[10px] text-slate-400">${escapeHtml(item.source)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <audio controls preload="none" src="${item.url}" class="h-7 w-44 sm:w-56"></audio>
+            <button onclick="selectWebMusic(${idx})" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer shrink-0">
+              ✓ ব্যাকগ্রাউন্ডে চালান
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function selectWebMusic(idx) {
+      const item = currentMusicResults[idx];
+      if (!item) return;
+      closeMediaBrowser();
+      playBackgroundAudio(item.url, item.title);
+    }
+
+    function applyDirectAudioUrl() {
+      const input = document.getElementById("direct-audio-url");
+      const url = input.value.trim();
+      if (!url) {
+        showToast("আগে একটি অডিও URL দিন!", "warning");
+        return;
+      }
+      input.value = "";
+      closeMediaBrowser();
+      playBackgroundAudio(url, "Web Audio Stream");
+    }
+
+    function setStageBackgroundMedia(url, isVideo = false) {
+      const layer = document.getElementById("stage-media-layer");
+      const img = document.getElementById("stage-bg-image");
+      const vid = document.getElementById("stage-bg-video");
+
+      layer.classList.remove("hidden");
+      if (isVideo) {
+        img.classList.add("hidden");
+        vid.classList.remove("hidden");
+        vid.src = url;
+      } else {
+        vid.classList.add("hidden");
+        vid.pause();
+        img.classList.remove("hidden");
+        img.crossOrigin = "anonymous";
+        img.src = url;
+      }
+      closeMediaBrowser();
+      showToast("হাই-রেজোলিউশন ব্যাকগ্রাউন্ড যুক্ত করা হয়েছে!", "success");
+    }
+
+    function setStageInlineMedia(url) {
+      const inlineImg = document.getElementById("inline-media-img");
+      inlineImg.crossOrigin = "anonymous";
+      inlineImg.src = url;
+      document.getElementById("inline-media-container").classList.remove("hidden");
+      closeMediaBrowser();
+      showToast("ইনলাইন মিডিয়া কার্ড যুক্ত করা হয়েছে!");
+    }
+
+    function removeInlineMedia(e) {
+      e.stopPropagation();
+      document.getElementById("inline-media-container").classList.add("hidden");
+      document.getElementById("inline-media-img").src = "";
+    }
+
+    function clearStageMedia(notify = true) {
+      document.getElementById("stage-media-layer").classList.add("hidden");
+      document.getElementById("stage-bg-image").src = "";
+      const vid = document.getElementById("stage-bg-video");
+      vid.pause();
+      vid.src = "";
+      if (notify) showToast("ব্যাকগ্রাউন্ড ছবি সরানো হয়েছে।");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colorClass = type === "success"
+        ? "border-emerald-400/40 bg-emerald-950/90 text-emerald-200"
+        : type === "warning"
+        ? "border-amber-400/40 bg-amber-950/90 text-amber-200"
+        : "border-sky-400/40 bg-slate-900/95 text-white";
+
+      toast.className = `px-3.5 py-2 rounded-lg border ${colorClass} shadow-xl text-xs font-medium transition-all duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 250);
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
